@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FridgeChef - Your Kitchen Companion</title>
+    <meta name="description" content="Friendly, no-nonsense meal ideas based on what you already have in your kitchen.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍳</text></svg>">
+    <link rel="stylesheet" href="style.css">
+    <!-- ✅ Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- ✅ AI Trainer styles -->
+    <link rel="stylesheet" href="ai-trainer.css">
+</head>
+<body>
+    <div class="background-overlay"></div>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    
+    <button id="auth-btn" class="auth-toggle-btn">
+        <span class="auth-btn-icon">👤</span>
+        <span class="auth-btn-text">Log in</span>
+    </button>
+
+    <button id="menu-toggle" class="menu-toggle-btn" aria-label="Open Menu">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+
+    <div id="side-menu" class="side-menu">
+        <div class="side-menu-overlay" id="menu-overlay"></div>
+        <div class="side-menu-content">
+            <div class="side-menu-header">
+                <div class="logo">
+                    <span class="logo-icon">🍳</span>
+                    <span>FridgeChef</span>
+                </div>
+                <button class="close-menu-btn" id="close-menu">✕</button>
+            </div>
+            
+            <nav class="tabs-container">
+                <button class="tab-btn active" id="tab-generator">🍳 Kitchen</button>
+                <button class="tab-btn" id="tab-history">📚 Previous Ideas</button>
+                <button class="tab-btn" id="tab-favorites">❤️ Favorite Recipes</button>
+                <button class="tab-btn" id="tab-diet">🥗 Diet</button>
+                <button class="tab-btn" id="tab-ai">🤖 AI Trainer</button>
+                <button class="tab-btn" id="tab-pricing">💎 Upgrade to Pro</button>
+            </nav>
+
+            <div class="side-menu-footer">
+                <p>&copy; 2025 FridgeChef</p>
+            </div>
+        </div>
+    </div>
+    
+    <main class="container">
+        <div id="view-generator">
+            <header class="hero">
+                <div class="logo">
+                    <span class="logo-icon">🍳</span>
+                    <h1>FridgeChef AI</h1>
+                </div>
+                <p class="tagline">Warm, casual meal ideas from your fridge.</p>
+            </header>
+
+            <section class="input-section">
+                <div class="glass-card main-input">
+                    <label for="ingredients">What's in your kitchen today?</label>
+                    <div class="tags-input-container" id="tags-input-container">
+                        <div id="tags-container" class="tags-container"></div>
+                        <input type="text" id="ingredients" placeholder="Type an ingredient & press Space..." autocomplete="off">
+                    </div>
+                    
+                    <div class="suggestions">
+                        <span class="suggestions-label">Quick add:</span>
+                        <button class="suggestion-chip" data-value="Eggs">🥚 Eggs</button>
+                        <button class="suggestion-chip" data-value="Onion">🧅 Onion</button>
+                        <button class="suggestion-chip" data-value="Tomato">🍅 Tomato</button>
+                        <button class="suggestion-chip" data-value="Garlic">🧄 Garlic</button>
+                        <button class="suggestion-chip" data-value="Rice">🍚 Rice</button>
+                    </div>
+
+                    <div class="preferences">
+                        <span class="pref-label">Preferences:</span>
+                        <div class="custom-dropdown" id="pref-dropdown">
+                            <button class="dropdown-trigger" type="button">
+                                <span class="trigger-text">Select Preferences</span>
+                                <span class="dropdown-arrow">▼</span>
+                            </button>
+                            <div class="dropdown-options">
+                                <div class="dropdown-option" data-pref="halal">
+                                    <span class="option-check"></span> Halal
+                                </div>
+                                <div class="dropdown-option" data-pref="vegetarian">
+                                    <span class="option-check"></span> Vegetarian
+                                </div>
+                                <div class="dropdown-option" data-pref="no-dairy">
+                                    <span class="option-check"></span> No Dairy
+                                </div>
+                                <div class="dropdown-option" data-pref="quick">
+                                    <span class="option-check"></span> Quick Only
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="generate-btn" class="primary-btn full-width">
+                        <span>Get Ideas</span>
+                        <div class="loader-dots" id="btn-loader">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </button>
+                    <p class="hint">List your ingredients, and I'll handle the rest.</p>
+                </div>
+                
+                <div class="teaser">
+                    <p>Try it &rarr; <span>"eggs, rice, soy sauce"</span> &rarr; Fried Rice, Egg Drop Soup, Rice Omelette, Savory Egg Bowl</p>
+                </div>
+            </section>
+
+            <section id="results" class="results-grid hidden">
+                <!-- Meal cards will be injected here -->
+            </section>
+
+            <div id="loading-state" class="hidden">
+                <div class="loading-animation">
+                    <div class="spinning-egg">🍳</div>
+                    <p>Checking your fridge...</p>
+                </div>
+                <div class="skeleton-grid">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+            </div>
+        </div> <!-- End view-generator -->
+
+        <!-- HISTORY VIEW -->
+        <div id="view-history" class="hidden">
+            <div class="hero" style="padding-top: 0; margin-bottom: 2rem;">
+                <h1>Previous <span class="accent">Ideas</span></h1>
+                <p class="tagline">Your personal recipe history.</p>
+            </div>
+            <div class="results-grid" id="previous-results">
+                <!-- Previous meal cards will be injected here -->
+            </div>
+            <div id="empty-history" class="teaser hidden">
+                <p>You haven't generated any meals yet!</p>
+            </div>
+        </div>
+
+        <!-- FAVORITES VIEW -->
+        <div id="view-favorites" class="hidden">
+            <div class="hero" style="padding-top: 0; margin-bottom: 2rem;">
+                <h1>Favorite <span class="accent">Recipes</span></h1>
+                <p class="tagline">Your hand-picked collection of delicious ideas.</p>
+            </div>
+            <div class="results-grid" id="favorite-results">
+                <!-- Favorite meal cards will be injected here -->
+            </div>
+            <div id="empty-favorites" class="teaser hidden">
+                <p>You haven't saved any favorites yet. Click the ❤️ on any recipe to save it!</p>
+            </div>
+        </div>
+
+        <!-- DIET VIEW -->
+        <div id="view-diet" class="hidden">
+            <div class="hero" style="padding-top: 0; margin-bottom: 2rem;">
+                <h1>Dietary <span class="accent">Focus</span></h1>
+                <p class="tagline">Prioritize specific macro-nutrients for your goals.</p>
+            </div>
+            
+            <div class="diet-grid">
+                <div class="diet-card" id="diet-protein" data-focus="Proteins">
+                    <div class="diet-icon">🥩</div>
+                    <h3>High Protein</h3>
+                    <p>Focus on muscle building and recovery with lean meats, eggs, and legumes.</p>
+                    <div class="diet-status">Inactive</div>
+                </div>
+                
+                <div class="diet-card" id="diet-fats" data-focus="Fats">
+                    <div class="diet-icon">🥑</div>
+                    <h3>Healthy Fats</h3>
+                    <p>Emphasis on sustained energy and brain health with nuts, oils, and avocado.</p>
+                    <div class="diet-status">Inactive</div>
+                </div>
+                
+                <div class="diet-card" id="diet-carbs" data-focus="Carbs">
+                    <div class="diet-icon">🍞</div>
+                    <h3>Fuel Carbs</h3>
+                    <p>High-energy meals featuring grains, pasta, and starchy vegetables.</p>
+                    <div class="diet-status">Inactive</div>
+                </div>
+            </div>
+
+            <div class="diet-info-card glass-card">
+                <p>💡 Selecting a focus will guide FridgeChef to suggest recipes that naturally emphasize these nutrients. You can change this at any time!</p>
+                <button class="clear-diet-btn" id="clear-diet">Clear Selection</button>
+            </div>
+        </div>
+
+        <!-- ✅ AI TRAINER VIEW — Fully Native Integration -->
+        <div id="view-ai" class="hidden">
+            <button id="close-ai-view" class="close-ai-btn" aria-label="Close AI Trainer">✕</button>
+
+            <div class="ai-trainer-wrapper">
+                <!-- Header -->
+                <div class="ai-trainer-header">
+                    <div class="ai-trainer-brand">
+                        <div class="ai-trainer-flame">🔥</div>
+                        <div>
+                            <div class="ai-trainer-title">Coach AI</div>
+                            <span class="ai-trainer-sub">Personal Chef + Trainer</span>
+                        </div>
+                    </div>
+                    <button class="ai-new-chat-btn" id="ai-new-chat">+ New Chat</button>
+                </div>
+
+                <!-- Messages -->
+                <div id="ai-messages">
+                    <div class="ai-welcome" id="ai-welcome">
+                        <div class="ai-welcome-icon">🔥</div>
+                        <h3>Meet Your AI Coach</h3>
+                        <p>Your personal expert in food, fitness, and healthy habits — all in one place.</p>
+                        <div class="ai-quick-prompts">
+                            <button class="ai-prompt-chip" data-prompt="I want to lose weight. What should I eat today and this week?">Lose Weight</button>
+                            <button class="ai-prompt-chip" data-prompt="Give me a high-protein meal plan to build muscle.">Build Muscle</button>
+                            <button class="ai-prompt-chip" data-prompt="Give me a 20-minute beginner workout I can do at home right now.">Quick Workout</button>
+                            <button class="ai-prompt-chip" data-prompt="What are the most important healthy habits I should build this week?">Build Habits</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input -->
+                <div class="ai-input-area">
+                    <div class="ai-input-wrap">
+                        <textarea id="ai-input" placeholder="Ask your coach anything..." rows="1"></textarea>
+                    </div>
+                    <button id="ai-send-btn" class="ai-send-btn" aria-label="Send">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"/>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
+                    </button>
+                </div>
+                <p class="ai-disclaimer">Coach AI can make mistakes. Always consult a professional for medical advice.</p>
+            </div>
+        </div>
+        <!-- End AI Trainer View -->
+        
+        <!-- PRICING VIEW -->
+        <div id="view-pricing" class="hidden">
+            <div class="hero" style="padding-top: 0; margin-bottom: 2rem;">
+                <h1>Choose Your <span class="accent">Plan</span></h1>
+                <p class="tagline">Unlock the full power of FridgeChef.</p>
+            </div>
+
+            <div class="pricing-grid">
+                <!-- Free Plan -->
+                <div class="pricing-card glass-card">
+                    <div class="plan-header">
+                        <span class="plan-icon">🍳</span>
+                        <h3>Starter</h3>
+                        <div class="plan-price">$0<span>/forever</span></div>
+                    </div>
+                    <ul class="plan-features">
+                        <li>✅ 4 Recipe ideas per search</li>
+                        <li>✅ Basic cooking steps</li>
+                        <li>✅ Save up to 10 favorites</li>
+                        <li>❌ No AI Cooking Coach</li>
+                        <li>❌ Ad-supported experience</li>
+                    </ul>
+                    <button class="plan-btn secondary">Current Plan</button>
+                </div>
+
+                <!-- Pro Plan -->
+                <div class="pricing-card glass-card featured">
+                    <div class="plan-badge">Most Popular</div>
+                    <div class="plan-header">
+                        <span class="plan-icon">💎</span>
+                        <h3>Pro Chef</h3>
+                        <div class="plan-price">$3.99<span>/month</span></div>
+                    </div>
+                    <ul class="plan-features">
+                        <li>✅ Unlimited recipe ideas</li>
+                        <li>✅ Interactive AI Cooking Coach</li>
+                        <li>✅ Unlimited favorite recipes</li>
+                        <li>✅ Ad-free premium experience</li>
+                        <li>✅ Priority feature access</li>
+                    </ul>
+                    <button class="plan-btn primary-btn">Upgrade Now</button>
+                </div>
+            </div>
+
+            <div class="pricing-footer teaser">
+                <p>Secure checkout powered by Stripe. Cancel anytime.</p>
+            </div>
+        </div>
+
+        <div id="cook-mode" class="hidden">
+            <button class="close-cook-mode" onclick="closeCookMode()">✕</button>
+            <div class="cook-mode-content">
+                <h2 id="cook-title">Meal Title</h2>
+                <div class="cook-step-container">
+                    <span class="step-number" id="cook-step-num">Step 1 of 5</span>
+                    <p class="step-text" id="cook-step-text">Do the thing.</p>
+                </div>
+                <div class="cook-controls">
+                    <button onclick="prevStep()" id="prev-step-btn" class="cook-nav-btn">Prev</button>
+                    <button onclick="nextStep()" id="next-step-btn" class="cook-nav-btn">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Video Permission Modal -->
+        <div id="video-permission-modal" class="overlay-modal hidden">
+            <div class="glass-card modal-content">
+                <span class="modal-icon">📺</span>
+                <h2>External Link</h2>
+                <p id="permission-text">FridgeChef is about to take you to YouTube to watch a recipe video.</p>
+                <div class="modal-actions">
+                    <button class="tab-btn" onclick="closePermissionModal()">Cancel</button>
+                    <button id="allow-video-btn" class="primary-btn">Watch Video</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AUTH VIEW (Login / Sign up) -->
+        <div id="view-auth" class="hidden">
+            <div class="auth-container">
+                <button id="close-auth" class="close-auth-btn">✕</button>
+                
+                <div class="auth-card glass-card">
+                    <div id="login-form-container">
+                        <div class="auth-header">
+                            <h2>Welcome <span class="accent">Back</span></h2>
+                            <p>Log in to save your favorite recipes and meal plans.</p>
+                        </div>
+                        
+                        <form id="login-form" class="auth-form">
+                            <div class="form-group">
+                                <label for="login-email">Email Address</label>
+                                <input type="email" id="login-email" placeholder="chef@example.com" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="login-password">Password</label>
+                                <input type="password" id="login-password" placeholder="••••••••" required>
+                            </div>
+                            <button type="submit" class="primary-btn full-width">Log In</button>
+                        </form>
+                        
+                        <div class="auth-footer">
+                            <p>Don't have an account? <a href="#" id="show-signup">Sign up</a></p>
+                        </div>
+                    </div>
+
+                    <div id="signup-form-container" class="hidden">
+                        <div class="auth-header">
+                            <h2>Create <span class="accent">Account</span></h2>
+                            <p>Join FridgeChef and start your culinary journey.</p>
+                        </div>
+                        
+                        <form id="signup-form" class="auth-form">
+                            <div class="form-group">
+                                <label for="signup-name">Full Name</label>
+                                <input type="text" id="signup-name" placeholder="John Doe" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="signup-email">Email Address</label>
+                                <input type="email" id="signup-email" placeholder="chef@example.com" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="signup-phone">Phone Number</label>
+                                <input type="tel" id="signup-phone" placeholder="+1 (555) 000-0000" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="signup-confirm-password">Confirm Password</label>
+                                <input type="password" id="signup-confirm-password" placeholder="••••••••" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="signup-password">Create Password</label>
+                                <input type="password" id="signup-password" placeholder="••••••••" required>
+                            </div>
+                            <button type="submit" class="primary-btn full-width">Create Account</button>
+                        </form>
+                        
+                        <div class="auth-footer">
+                            <p>Already have an account? <a href="#" id="show-login">Log in</a></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2025 FridgeChef. Just good food.</p>
+    </footer>
+
+    <script src="app.js"></script>
+    <!-- ✅ AI Trainer script — must come after app.js -->
+    <script src="ai-trainer.js"></script>
+</body>
+</html>
